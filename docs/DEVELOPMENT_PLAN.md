@@ -48,33 +48,33 @@ flowchart LR
 
 **Repository and tooling**
 
-- [ ] Monorepo: `apps/api`, `apps/web`, `packages/shared`, `deploy/`, `docs/`.
-- [ ] TypeScript strict mode, ESLint, Prettier, shared `tsconfig` base.
-- [ ] `docker-compose.yml` with Postgres 16 (dev and test databases).
-- [ ] `.env.example`; config parsed with zod at start-up.
+- [x] Monorepo: `apps/api`, `apps/web`, `packages/shared`, `deploy/`, `docs/`.
+- [x] TypeScript strict mode, ESLint, Prettier, shared `tsconfig` base.
+- [x] `docker-compose.yml` with Postgres 16 (dev and test databases).
+- [x] `.env.example`; config parsed with zod at start-up.
 
 **API skeleton**
 
-- [ ] Express app: helmet, JSON limit, request id, pino logger, error handler, `/api/v1/health`.
-- [ ] Domain error classes and Bangla message map in `packages/shared`.
-- [ ] Money helpers (`bigint` paisa), Asia/Dhaka date helpers, `bigint` JSON serializer.
+- [x] Express app: helmet, JSON limit, request id, pino logger, error handler, `/api/v1/health`.
+- [x] Domain error classes and Bangla message map in `packages/shared`.
+- [x] Money helpers (`bigint` paisa), Asia/Dhaka date helpers, `bigint` JSON serializer.
 
 **Database**
 
-- [ ] Full `schema.prisma` (all tables, enums, indexes, unique rules) and the first migration.
-- [ ] Soft-delete Prisma client extension for entry models.
-- [ ] Seed: owner user, "Shop" location, settings row.
+- [x] Full `schema.prisma` (all tables, enums, indexes, unique rules) and the first migration.
+- [x] Soft-delete Prisma client extension for entry models.
+- [x] Seed: owner user, "Shop" location, settings row.
 
 **Web skeleton**
 
-- [ ] Vite + React + TypeScript, React Router, TanStack Query, React Hook Form, Tailwind.
-- [ ] Noto Sans Bengali self-hosted; `bn.ts` strings; `toBnDigits`, `formatTaka`, `formatDate`.
-- [ ] App layout: header, menu, 360 px mobile-first shell; PWA manifest and icons.
+- [x] Vite + React + TypeScript, React Router, TanStack Query, React Hook Form, Tailwind.
+- [x] Noto Sans Bengali self-hosted; `bn.ts` strings; `toBnDigits`, `formatTaka`, `formatDate`.
+- [x] App layout: header, menu, 360 px mobile-first shell; PWA manifest and icons.
 
 **Quality and delivery**
 
-- [ ] Vitest for unit and integration; test DB reset helper.
-- [ ] GitHub Actions: lint → typecheck → test (Postgres service) → build.
+- [x] Vitest for unit and integration; test DB reset helper.
+- [x] GitHub Actions: lint → typecheck → test (Postgres service) → build.
 - [ ] Staging VPS: Nginx, HTTPS, systemd unit, deploy script with `prisma migrate deploy`.
 
 ### Exit criteria
