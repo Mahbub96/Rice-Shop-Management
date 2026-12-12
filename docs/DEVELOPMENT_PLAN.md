@@ -39,8 +39,8 @@ flowchart LR
 
 ### Decisions to close first
 
-- [ ] Apply the four schema gap fixes (Architecture §7.4) and update the SRS data table.
-- [ ] Confirm the package manager (pnpm proposed) and Node 22 / PostgreSQL 16.
+- [x] Apply the four schema gap fixes (Architecture §7.4) and update the SRS data table.
+- [x] Confirm the package manager (pnpm) and Node 22+ / PostgreSQL 16+.
 - [ ] Choose a VPS provider and budget (SRS open issue); a staging server is enough for now.
 - [ ] Get the owner to sign off the PRD's proposed items (needed before Phase 2).
 
