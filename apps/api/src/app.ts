@@ -6,8 +6,7 @@ import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import type { Db } from './lib/prisma';
 import { errorHandler } from './middleware/errorHandler';
-import { createHealthRouter } from './modules/health/health.router';
-import { AppError } from './lib/errors';
+import { createApiRouter } from './routes';
 
 export interface AppDeps {
   env: Env;
@@ -45,12 +44,7 @@ export function createApp({ env, prisma, logger, version = '0.1.0' }: AppDeps): 
     });
   }
 
-  app.use('/api/v1/health', createHealthRouter(prisma, version));
-
-  app.use('/api/v1', (_req, _res, next) => {
-    next(new AppError('NOT_FOUND'));
-  });
-
+  app.use('/api/v1', createApiRouter(prisma, env, version));
   app.use(errorHandler);
   return app;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lineAmount, saleTotal, spreadPerBag, takaToPaisa } from '../src/money';
 import { formatBnDate, formatBnNumber, formatTaka, toBnDigits } from '../src/format';
 import { businessDate, daysBetween, isIsoDate } from '../src/dates';
-import { phoneSchema } from '../src/schemas';
+import { createUserSchema, phoneSchema, updateSettingsSchema } from '../src/schemas';
 
 describe('money', () => {
   it('converts taka to paisa without float drift', () => {
@@ -61,5 +61,30 @@ describe('phoneSchema', () => {
     expect(phoneSchema.parse('+8801712-345678')).toBe('01712345678');
     expect(phoneSchema.parse('০১৭১২৩৪৫৬৭৮')).toBe('01712345678');
     expect(phoneSchema.safeParse('12345').success).toBe(false);
+  });
+});
+
+describe('user and settings schemas', () => {
+  it('requires phone or email when creating a user', () => {
+    expect(
+      createUserSchema.safeParse({ name: 'রহিম', password: 'password123', role: 'staff' }).success,
+    ).toBe(false);
+    expect(
+      createUserSchema.parse({
+        name: 'রহিম',
+        phone: '০১৭১১১১১১১১',
+        password: 'password123',
+        role: 'staff',
+      }).phone,
+    ).toBe('01711111111');
+  });
+
+  it('validates settings discount limit and print size', () => {
+    const parsed = updateSettingsSchema.parse({
+      shopName: 'আমিন ট্রেডার্স',
+      staffDiscountLimit: 10000,
+      defaultPrint: 'receipt80',
+    });
+    expect(parsed.staffDiscountLimit).toBe(10000);
   });
 });

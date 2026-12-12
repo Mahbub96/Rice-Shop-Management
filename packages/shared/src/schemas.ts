@@ -62,3 +62,58 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export const roleSchema = z.enum(ROLES);
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 export const printSizeSchema = z.enum(PRINT_SIZES);
+
+// ---------- Users & Settings (FR-AUTH-2) ----------
+
+export const emailSchema = z.string().trim().toLowerCase().email('ইমেইল সঠিক নয়');
+
+export const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v === '' ? undefined : v))
+  .pipe(phoneSchema.optional());
+
+export const optionalEmailSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v === '' ? undefined : v))
+  .pipe(emailSchema.optional());
+
+export const createUserSchema = z
+  .object({
+    name: nameSchema,
+    phone: optionalPhoneSchema,
+    email: optionalEmailSchema,
+    password: passwordSchema,
+    role: roleSchema,
+  })
+  .refine((v) => Boolean(v.phone || v.email), {
+    message: 'ফোন নম্বর অথবা ইমেইল যেকোনো একটি লিখুন',
+    path: ['phone'],
+  });
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const updateUserSchema = z.object({
+  name: nameSchema.optional(),
+  phone: optionalPhoneSchema.nullable().optional(),
+  email: optionalEmailSchema.nullable().optional(),
+  role: roleSchema.optional(),
+  active: z.boolean().optional(),
+});
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export const resetPasswordSchema = z.object({
+  newPassword: passwordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const updateSettingsSchema = z.object({
+  shopName: nameSchema,
+  address: optionalText(300),
+  phone: optionalPhoneSchema,
+  staffDiscountLimit: paisaSchema,
+  defaultPrint: printSizeSchema,
+});
+export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
