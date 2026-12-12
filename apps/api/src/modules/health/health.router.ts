@@ -11,7 +11,7 @@ export function createHealthRouter(prisma: Db, version: string): Router {
       await prisma.$queryRaw`SELECT 1`;
       dbUp = true;
     } catch {
-      dbUp = false;
+      // dbUp remains false
     }
 
     const payload: HealthDto = {

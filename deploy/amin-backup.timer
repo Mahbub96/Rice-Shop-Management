@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Amin Traders backup nightly at 02:00 Asia/Dhaka (20:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

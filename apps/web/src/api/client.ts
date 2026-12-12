@@ -26,7 +26,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     try {
       body = (await res.json()) as ApiErrorBody;
     } catch {
-      body = null;
+      // non-JSON error body
     }
     throw new ApiClientError(
       body?.error.code ?? 'INTERNAL',
