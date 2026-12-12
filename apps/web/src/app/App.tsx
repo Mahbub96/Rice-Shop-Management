@@ -7,6 +7,10 @@ import { RequireAuth, RequireOwner } from '../auth/RouteGuards';
 import { SettingsPage } from '../features/admin/SettingsPage';
 import { UsersPage } from '../features/admin/UsersPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { CounterpartyPage } from '../features/counterparties/CounterpartyPage';
+import { ItemsPage } from '../features/items/ItemsPage';
+import { OpeningWizardPage } from '../features/opening/OpeningWizardPage';
+import { StockPage } from '../features/stock/StockPage';
 import { bn } from '../i18n/bn';
 import { Layout } from './Layout';
 
@@ -126,7 +130,7 @@ export function App() {
                 path="/stock"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.stock} />
+                    <StockPage />
                   </RequireAuth>
                 }
               />
@@ -142,7 +146,7 @@ export function App() {
                 path="/buyers"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.buyers} />
+                    <CounterpartyPage kind="buyers" />
                   </RequireAuth>
                 }
               />
@@ -150,7 +154,7 @@ export function App() {
                 path="/parties"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.parties} />
+                    <CounterpartyPage kind="parties" />
                   </RequireAuth>
                 }
               />
@@ -158,7 +162,7 @@ export function App() {
                 path="/items"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.items} />
+                    <ItemsPage />
                   </RequireAuth>
                 }
               />
@@ -166,7 +170,7 @@ export function App() {
                 path="/opening"
                 element={
                   <RequireOwner>
-                    <PlaceholderPage title={bn.nav.opening} />
+                    <OpeningWizardPage />
                   </RequireOwner>
                 }
               />

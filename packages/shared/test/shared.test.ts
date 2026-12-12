@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { lineAmount, saleTotal, spreadPerBag, takaToPaisa } from '../src/money';
 import { formatBnDate, formatBnNumber, formatTaka, toBnDigits } from '../src/format';
 import { businessDate, daysBetween, isIsoDate } from '../src/dates';
-import { createUserSchema, phoneSchema, updateSettingsSchema } from '../src/schemas';
+import {
+  createItemSchema,
+  createUserSchema,
+  openingBalancesSchema,
+  phoneSchema,
+  updateSettingsSchema,
+} from '../src/schemas';
 
 describe('money', () => {
   it('converts taka to paisa without float drift', () => {
@@ -86,5 +92,26 @@ describe('user and settings schemas', () => {
       defaultPrint: 'receipt80',
     });
     expect(parsed.staffDiscountLimit).toBe(10000);
+  });
+});
+
+describe('master data and opening schemas', () => {
+  it('validates rice items and opening balances', () => {
+    expect(
+      createItemSchema.parse({ brand: 'মিনিকেট', bagKg: 50, sellPrice: 320000 }).bagKg,
+    ).toBe(50);
+
+    const opening = openingBalancesSchema.parse({
+      date: '2026-12-12',
+      stock: [
+        {
+          itemId: '00000000-0000-4000-8000-000000000001',
+          bags: 25,
+          unitCost: 300000,
+        },
+      ],
+    });
+    expect(opening.stock).toHaveLength(1);
+    expect(opening.buyers).toEqual([]);
   });
 });

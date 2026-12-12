@@ -30,3 +30,44 @@ export interface HealthDto {
   time: string;
   version: string;
 }
+
+export interface ItemDto {
+  id: string;
+  brand: string;
+  bagKg: number;
+  sellPrice: number;
+  active: boolean;
+}
+
+export interface BuyerDto {
+  id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  active: boolean;
+}
+
+export interface PartyDto {
+  id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  active: boolean;
+}
+
+/** Public/staff-safe stock item view (never includes buying cost: PERM-1, SEC-3). */
+export interface StockItemDto {
+  itemId: string;
+  brand: string;
+  bagKg: number;
+  sellPrice: number;
+  active: boolean;
+  bags: number;
+}
+
+export interface OpeningBalancesSummaryDto {
+  date: string | null;
+  stock: { itemId: string; brand: string; bagKg: number; bags: number; unitCost: number }[];
+  buyers: { buyerId: string; name: string; kind: 'due' | 'advance'; amount: number }[];
+  parties: { partyId: string; name: string; kind: 'payable' | 'advance'; amount: number }[];
+}
