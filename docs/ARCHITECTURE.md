@@ -49,7 +49,7 @@ flowchart LR
 | Web app | React 18, Vite, TypeScript, PWA manifest | Bangla screens, forms, live totals, print layouts. Holds no business authority |
 | Nginx | Nginx + Let's Encrypt | HTTPS termination, serves built SPA, proxies `/api/v1` to the API, gzip, security headers backup |
 | API | Node.js 22 LTS, Express, TypeScript, Prisma, zod, argon2 | Auth, sessions, role checks, business rules, transactions, reports, change log |
-| Database | PostgreSQL 16 | 20 tables (SRS Data requirements), views for heavy reports |
+| Database | PostgreSQL 16 | 21 tables (SRS Data requirements), views for heavy reports |
 | Backup job | systemd timer or cron + `pg_dump` + rclone/rsync | Nightly dump, 14-day retention, off-server copy (NFR-8) |
 
 **Style:** a *modular monolith*. One API process, split into feature modules with clear boundaries. This fits 10 users and ~200 entries a day and keeps transactions simple (one database, one connection pool).
@@ -63,7 +63,7 @@ rice-shop-management/
 ├── apps/
 │   ├── api/                      # Express API
 │   │   ├── prisma/
-│   │   │   ├── schema.prisma     # 20 models
+│   │   │   ├── schema.prisma     # 21 models
 │   │   │   ├── migrations/       # Prisma Migrate only (C-4)
 │   │   │   └── seed.ts           # owner user, "Shop" location, settings row
 │   │   ├── src/
@@ -295,14 +295,14 @@ Table columns and constraints are as listed in the SRS *Data requirements* secti
 - Indexes: `batches(item_id, received_at) WHERE bags_left > 0`, `sales(buyer_id, date)`, `purchases(party_id, date)`, `payments(buyer_id)`, `payments(party_id)`, `payment_allocations(sale_id)`, `payment_allocations(purchase_id)`, `stock_movements(item_id, location_id)`, `change_log(at)`, `sales(receipt_no)` unique.
 - Views (created in Prisma migrations, used by report services): `v_stock_by_item`, `v_sale_dues`, `v_purchase_dues`, `v_buyer_balance`, `v_party_balance`, `v_profit_lines`. Plain views first; switch to materialized only if NFR-2 is missed.
 
-### 7.4 Gaps found between PRD and SRS (to settle before writing `schema.prisma`)
+### 7.4 Gaps found between PRD and SRS (resolved 12 Dec 2026, applied to the SRS)
 
-| Gap | Proposed fix |
+| Gap | Fix applied |
 | --- | --- |
-| PRD lists a *Stock adjustment* entity with reason and note; the SRS 20 tables have no place for the note | Add `note text` and `reason` to `stock_movements` (kinds `damaged`, `correction` already exist) – keeps 20 tables |
-| Opening due / opening balance (PRD Buyer, Party) not in SRS columns | Store opening balances as entries: an "opening" sale/purchase dated go-live (INIT-2 marks them), so ledgers and FIFO dues work unchanged |
-| Buyer return must restore the batches it was sold from (FR-RET-2) but `return_lines` has no batch link | Add `return_line_batches (return_line_id, batch_id, bags, unit_cost)` – makes 21 tables, or reuse `stock_movements.source_id` + a `batch_id` column |
-| Damaged-bag cost for profit needs the batches consumed | Add nullable `batch_id` and `unit_cost` on `stock_movements` for outbound adjustment rows |
+| PRD lists a *Stock adjustment* entity with reason and note; the SRS tables had no place for the note | Added `note text` to `stock_movements`; kinds `damaged` and `correction` are the adjustments |
+| Opening due / opening balance (PRD Buyer, Party) not in SRS columns | `kind = opening` + `opening_amount` on sales and purchases; opening advances are unallocated payments |
+| Buyer return must restore the batches it was sold from (FR-RET-2) but `return_lines` has no batch link | Added `return_line_batches (return_line_id, batch_id, bags, unit_cost)` – 21 tables |
+| Damaged-bag cost for profit needs the batches consumed | Added nullable `batch_id` and `unit_cost` on `stock_movements` |
 
 ## 8. Security architecture
 

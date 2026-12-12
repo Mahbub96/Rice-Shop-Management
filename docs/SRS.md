@@ -42,7 +42,7 @@ flowchart LR
     subgraph S["Own server: Linux, Nginx, HTTPS"]
         A["<b>Express API: auth middleware</b><br/>session cookie, role check, zod"] --> SV["<b>Services</b><br/>sale, purchase, payment, return<br/>rule checks and change log<br/>one transaction per save"]
         SV --> PO["<b>Prisma ORM</b><br/>typed queries, migrations"]
-        PO --> DB[("<b>PostgreSQL</b><br/>20 tables")]
+        PO --> DB[("<b>PostgreSQL</b><br/>21 tables")]
         DB --> BK["<b>Backups</b><br/>nightly pg_dump"]
     end
     W --> A
@@ -213,7 +213,7 @@ The API runs these checks inside the save transaction, after locking the item's 
 
 ## Data requirements
 
-The data lives in 20 PostgreSQL tables, each defined as a Prisma model in schema.prisma and created by Prisma Migrate. Every entry table also has id (UUID), created_by, created_at, updated_at and deleted_at (null unless soft-deleted). Money columns are Prisma BigInt holding paisa.
+The data lives in 21 PostgreSQL tables, each defined as a Prisma model in schema.prisma and created by Prisma Migrate. Every entry table also has id (UUID), created_by, created_at, updated_at and deleted_at (null unless soft-deleted). Money columns are Prisma BigInt holding paisa.
 
 | Table (Prisma model) | Key columns and types | Constraints |
 | --- | --- | --- |
@@ -224,19 +224,22 @@ The data lives in 20 PostgreSQL tables, each defined as a Prisma model in schema
 | locations (Location) | name text | "Shop" seeded |
 | buyers (Buyer) | name text, phone text, address text | phone unique when set |
 | parties (Party) | name text, phone text, address text | phone unique when set |
-| purchases (Purchase) | party_id, date date, transport bigint, labour bigint, note text | transport, labour ≥ 0 |
+| purchases (Purchase) | party_id, date date, kind enum(normal, opening), opening_amount bigint, transport bigint, labour bigint, note text | transport, labour ≥ 0; opening rows have no lines and carry the opening payable in opening_amount |
 | purchase_lines (PurchaseLine) | purchase_id, item_id, bags int, unit_price bigint | bags ≥ 1; unit_price > 0 |
 | batches (Batch) | purchase_line_id or opening, item_id, location_id, bags_in int, bags_left int, unit_cost bigint, received_at timestamptz | unit_cost includes transport and labour share; bags_left ≥ 0 |
-| sales (Sale) | receipt_no text, buyer_id (null for walk-in), date, discount bigint, delivery bool, delivery_charge bigint, address text, promised_date date | receipt_no unique; walk-in must be fully paid |
+| sales (Sale) | receipt_no text, buyer_id (null for walk-in), date, kind enum(normal, opening), opening_amount bigint, discount bigint, delivery bool, delivery_charge bigint, address text, promised_date date | receipt_no unique when set (null for opening rows); walk-in must be fully paid; opening rows have no lines and carry the opening due in opening_amount |
 | sale_lines (SaleLine) | sale_id, item_id, bags int, unit_price bigint | bags ≥ 1 |
 | sale_line_batches (SaleLineBatch) | sale_line_id, batch_id, bags int, unit_cost bigint | FIFO record (BR-3) |
 | payments (Payment) | counterparty enum(buyer, party), buyer_id or party_id, date, amount bigint, method enum(cash, bank, bkash, nagad, cheque), reference text, direction enum(in, out) | amount > 0; exactly one of buyer_id, party_id |
 | payment_allocations (PaymentAllocation) | payment_id, sale_id or purchase_id, amount bigint | sum ≤ payment amount |
 | returns (Return) | type enum(from_buyer, to_party), buyer_id or party_id, sale_id or purchase_id, date, settlement enum(reduce_due, cash, advance) | Has return lines |
 | return_lines (ReturnLine) | return_id, item_id, bags int, unit_value bigint | bags ≤ returnable bags |
-| stock_movements (StockMovement) | item_id, location_id, bags int (+/−), kind enum(purchase, sale, return_in, return_out, damaged, correction, opening), source_id | bags ≠ 0 |
+| return_line_batches (ReturnLineBatch) | return_line_id, batch_id, bags int, unit_cost bigint | Batches bags went back into (buyer return) or came out of (return to party) |
+| stock_movements (StockMovement) | item_id, location_id, batch_id (nullable), bags int (+/−), unit_cost bigint (nullable), kind enum(purchase, sale, return_in, return_out, damaged, correction, opening), source_id, note text | bags ≠ 0; damaged and correction rows are the stock adjustments (note holds the reason text); outbound adjustment rows carry batch_id and unit_cost for profit |
 | cash_closings (CashClosing) | date date, opening bigint, expected bigint, counted bigint, difference bigint, note, closed_by, reopened bool | unique(date) |
 | change_log (ChangeLog) | table_name, record_id, action enum(edit, delete, restore, reopen), old jsonb, new jsonb, user_id, at timestamptz | Insert only; the API never updates or deletes it |
+
+**Opening balances (INIT-1, INIT-2).** An opening buyer due is stored as a sale with kind = opening and the amount in opening_amount; an opening party payable is a purchase with kind = opening. An opening advance (buyer or party) is stored as an unallocated payment dated the go-live date. Opening stock is a batch with no purchase line plus an "opening" stock movement. This keeps ledgers, dues and FIFO working with no special cases.
 
 Derived figures (bags per item, buyer and party balances, open dues with age, daily summary, profit by item) are computed by API report services, using PostgreSQL views added through Prisma migrations where a query is heavy. Foreign keys use explicit relations in the Prisma schema; batches, sales and payments carry indexes on item_id, buyer_id, party_id and date.
 
