@@ -1,0 +1,538 @@
+// Amin Traders – database schema (SRS "Data requirements", Architecture §7).
+// Money columns are BigInt paisa. Business dates are @db.Date in Asia/Dhaka.
+// Entry tables carry created_by, created_at, updated_at, deleted_at (soft delete).
+// Schema changes go only through Prisma Migrate (SRS C-4).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums (values match packages/shared/src/enums.ts) ----------
+
+enum Role {
+  owner
+  staff
+}
+
+enum PrintSize {
+  receipt58
+  receipt80
+  a4
+}
+
+enum EntryKind {
+  normal
+  opening
+}
+
+enum Counterparty {
+  buyer
+  party
+}
+
+enum PaymentMethod {
+  cash
+  bank
+  bkash
+  nagad
+  cheque
+}
+
+enum PaymentDirection {
+  in
+  out
+}
+
+enum ReturnType {
+  from_buyer
+  to_party
+}
+
+enum ReturnSettlement {
+  reduce_due
+  cash
+  advance
+}
+
+enum StockMovementKind {
+  purchase
+  sale
+  return_in
+  return_out
+  damaged
+  correction
+  opening
+}
+
+enum ChangeAction {
+  edit
+  delete
+  restore
+  reopen
+}
+
+// ---------- Users and sessions (FR-AUTH-1, FR-AUTH-2) ----------
+
+model User {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  name         String
+  phone        String?   @unique
+  email        String?   @unique
+  passwordHash String    @map("password_hash")
+  role         Role      @default(staff)
+  active       Boolean   @default(true)
+  failedLogins Int       @default(0) @map("failed_logins")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions Session[]
+
+  itemsCreated     Item[]          @relation("ItemCreatedBy")
+  buyersCreated    Buyer[]         @relation("BuyerCreatedBy")
+  partiesCreated   Party[]         @relation("PartyCreatedBy")
+  purchasesCreated Purchase[]      @relation("PurchaseCreatedBy")
+  salesCreated     Sale[]          @relation("SaleCreatedBy")
+  paymentsCreated  Payment[]       @relation("PaymentCreatedBy")
+  returnsCreated   Return[]        @relation("ReturnCreatedBy")
+  movementsCreated StockMovement[] @relation("StockMovementCreatedBy")
+  closingsClosed   CashClosing[]   @relation("CashClosingClosedBy")
+  changeLogs       ChangeLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  csrfToken  String   @map("csrf_token")
+  userAgent  String?  @map("user_agent")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ---------- Settings (single row) ----------
+
+model Setting {
+  id                 Int       @id @default(1)
+  shopName           String    @map("shop_name")
+  address            String?
+  phone              String?
+  staffDiscountLimit BigInt    @default(0) @map("staff_discount_limit")
+  defaultPrint       PrintSize @default(receipt80) @map("default_print")
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+}
+
+// ---------- Master data ----------
+
+model Item {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  brand       String
+  bagKg       Decimal  @map("bag_kg") @db.Decimal(6, 2)
+  sellPrice   BigInt   @map("sell_price")
+  active      Boolean  @default(true)
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy      User            @relation("ItemCreatedBy", fields: [createdById], references: [id])
+  batches        Batch[]
+  purchaseLines  PurchaseLine[]
+  saleLines      SaleLine[]
+  returnLines    ReturnLine[]
+  stockMovements StockMovement[]
+
+  @@unique([brand, bagKg])
+  @@map("items")
+}
+
+model Location {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  batches        Batch[]
+  stockMovements StockMovement[]
+
+  @@map("locations")
+}
+
+model Buyer {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String
+  phone       String?  @unique
+  address     String?
+  active      Boolean  @default(true)
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User      @relation("BuyerCreatedBy", fields: [createdById], references: [id])
+  sales     Sale[]
+  payments  Payment[]
+  returns   Return[]
+
+  @@index([name])
+  @@map("buyers")
+}
+
+model Party {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String
+  phone       String?  @unique
+  address     String?
+  active      Boolean  @default(true)
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User       @relation("PartyCreatedBy", fields: [createdById], references: [id])
+  purchases Purchase[]
+  payments  Payment[]
+  returns   Return[]
+
+  @@index([name])
+  @@map("parties")
+}
+
+// ---------- Purchases and stock batches (FR-PUR-1..4, BR-3) ----------
+
+/// kind = opening: opening payable from the paper book (INIT-1); no lines, amount in openingAmount.
+model Purchase {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  partyId       String    @map("party_id") @db.Uuid
+  date          DateTime  @db.Date
+  kind          EntryKind @default(normal)
+  openingAmount BigInt    @default(0) @map("opening_amount")
+  transport     BigInt    @default(0)
+  labour        BigInt    @default(0)
+  note          String?
+  createdById   String    @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  party       Party               @relation(fields: [partyId], references: [id])
+  createdBy   User                @relation("PurchaseCreatedBy", fields: [createdById], references: [id])
+  lines       PurchaseLine[]
+  allocations PaymentAllocation[]
+  returns     Return[]
+
+  @@index([partyId, date])
+  @@index([date])
+  @@map("purchases")
+}
+
+model PurchaseLine {
+  id         String @id @default(uuid(7)) @db.Uuid
+  purchaseId String @map("purchase_id") @db.Uuid
+  itemId     String @map("item_id") @db.Uuid
+  bags       Int
+  unitPrice  BigInt @map("unit_price")
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  item     Item     @relation(fields: [itemId], references: [id])
+  batch    Batch?
+
+  @@index([purchaseId])
+  @@map("purchase_lines")
+}
+
+/// One batch per purchase line, or an opening batch (purchaseLineId null, kind = opening).
+/// unitCost includes the per-bag share of transport and labour (PRO-4).
+/// bagsLeft is the only maintained counter; it is checked nightly against stock_movements.
+model Batch {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  purchaseLineId String?   @unique @map("purchase_line_id") @db.Uuid
+  kind           EntryKind @default(normal)
+  itemId         String    @map("item_id") @db.Uuid
+  locationId     String    @map("location_id") @db.Uuid
+  bagsIn         Int       @map("bags_in")
+  bagsLeft       Int       @map("bags_left")
+  unitCost       BigInt    @map("unit_cost")
+  receivedAt     DateTime  @map("received_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  purchaseLine      PurchaseLine?     @relation(fields: [purchaseLineId], references: [id])
+  item              Item              @relation(fields: [itemId], references: [id])
+  location          Location          @relation(fields: [locationId], references: [id])
+  saleLineBatches   SaleLineBatch[]
+  returnLineBatches ReturnLineBatch[]
+  stockMovements    StockMovement[]
+
+  @@index([itemId, receivedAt])
+  @@map("batches")
+}
+
+// ---------- Sales (FR-SAL-1..7) ----------
+
+/// kind = opening: opening buyer due (INIT-1); no lines, no receipt number, amount in openingAmount.
+/// buyerId null = walk-in (must be fully paid).
+model Sale {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  receiptNo      String?   @unique @map("receipt_no")
+  buyerId        String?   @map("buyer_id") @db.Uuid
+  date           DateTime  @db.Date
+  kind           EntryKind @default(normal)
+  openingAmount  BigInt    @default(0) @map("opening_amount")
+  discount       BigInt    @default(0)
+  delivery       Boolean   @default(false)
+  deliveryCharge BigInt    @default(0) @map("delivery_charge")
+  address        String?
+  promisedDate   DateTime? @map("promised_date") @db.Date
+  note           String?
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  buyer       Buyer?              @relation(fields: [buyerId], references: [id])
+  createdBy   User                @relation("SaleCreatedBy", fields: [createdById], references: [id])
+  lines       SaleLine[]
+  allocations PaymentAllocation[]
+  returns     Return[]
+
+  @@index([buyerId, date])
+  @@index([date])
+  @@map("sales")
+}
+
+model SaleLine {
+  id        String @id @default(uuid(7)) @db.Uuid
+  saleId    String @map("sale_id") @db.Uuid
+  itemId    String @map("item_id") @db.Uuid
+  bags      Int
+  unitPrice BigInt @map("unit_price")
+
+  sale    Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  item    Item            @relation(fields: [itemId], references: [id])
+  batches SaleLineBatch[]
+
+  @@index([saleId])
+  @@index([itemId])
+  @@map("sale_lines")
+}
+
+/// FIFO record (BR-3): which batches a sale line took bags from, at what unit cost.
+model SaleLineBatch {
+  id         String @id @default(uuid(7)) @db.Uuid
+  saleLineId String @map("sale_line_id") @db.Uuid
+  batchId    String @map("batch_id") @db.Uuid
+  bags       Int
+  unitCost   BigInt @map("unit_cost")
+
+  saleLine SaleLine @relation(fields: [saleLineId], references: [id], onDelete: Cascade)
+  batch    Batch    @relation(fields: [batchId], references: [id])
+
+  @@index([saleLineId])
+  @@index([batchId])
+  @@map("sale_line_batches")
+}
+
+// ---------- Payments and allocations (FR-PAY-1..4, BR-4) ----------
+
+/// Exactly one of buyerId / partyId is set (matches counterparty).
+/// Advance = the part of payments (and return credits) not yet allocated (Architecture §6.2).
+/// kind = opening: an opening advance from the paper book.
+model Payment {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  counterparty Counterparty
+  buyerId      String?          @map("buyer_id") @db.Uuid
+  partyId      String?          @map("party_id") @db.Uuid
+  date         DateTime         @db.Date
+  kind         EntryKind        @default(normal)
+  amount       BigInt
+  method       PaymentMethod
+  reference    String?
+  direction    PaymentDirection
+  note         String?
+  createdById  String           @map("created_by") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  buyer       Buyer?              @relation(fields: [buyerId], references: [id])
+  party       Party?              @relation(fields: [partyId], references: [id])
+  createdBy   User                @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@index([buyerId, date])
+  @@index([partyId, date])
+  @@index([date])
+  @@map("payments")
+}
+
+/// Settles part of a sale or purchase due. Source is a payment, or a return credit
+/// (settlement reduce_due / advance). Target is exactly one of sale / purchase.
+model PaymentAllocation {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  paymentId  String?  @map("payment_id") @db.Uuid
+  returnId   String?  @map("return_id") @db.Uuid
+  saleId     String?  @map("sale_id") @db.Uuid
+  purchaseId String?  @map("purchase_id") @db.Uuid
+  amount     BigInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment  Payment?  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  return   Return?   @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  sale     Sale?     @relation(fields: [saleId], references: [id])
+  purchase Purchase? @relation(fields: [purchaseId], references: [id])
+
+  @@index([paymentId])
+  @@index([returnId])
+  @@index([saleId])
+  @@index([purchaseId])
+  @@map("payment_allocations")
+}
+
+// ---------- Returns (FR-RET-1..3) ----------
+
+model Return {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  type        ReturnType
+  buyerId     String?          @map("buyer_id") @db.Uuid
+  partyId     String?          @map("party_id") @db.Uuid
+  saleId      String?          @map("sale_id") @db.Uuid
+  purchaseId  String?          @map("purchase_id") @db.Uuid
+  date        DateTime         @db.Date
+  settlement  ReturnSettlement
+  note        String?
+  createdById String           @map("created_by") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  buyer       Buyer?              @relation(fields: [buyerId], references: [id])
+  party       Party?              @relation(fields: [partyId], references: [id])
+  sale        Sale?               @relation(fields: [saleId], references: [id])
+  purchase    Purchase?           @relation(fields: [purchaseId], references: [id])
+  createdBy   User                @relation("ReturnCreatedBy", fields: [createdById], references: [id])
+  lines       ReturnLine[]
+  allocations PaymentAllocation[]
+
+  @@index([buyerId, date])
+  @@index([partyId, date])
+  @@map("returns")
+}
+
+model ReturnLine {
+  id        String @id @default(uuid(7)) @db.Uuid
+  returnId  String @map("return_id") @db.Uuid
+  itemId    String @map("item_id") @db.Uuid
+  bags      Int
+  unitValue BigInt @map("unit_value")
+
+  return  Return            @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  item    Item              @relation(fields: [itemId], references: [id])
+  batches ReturnLineBatch[]
+
+  @@index([returnId])
+  @@map("return_lines")
+}
+
+/// Batches the returned bags went back into (buyer return) or came out of (return to party).
+model ReturnLineBatch {
+  id           String @id @default(uuid(7)) @db.Uuid
+  returnLineId String @map("return_line_id") @db.Uuid
+  batchId      String @map("batch_id") @db.Uuid
+  bags         Int
+  unitCost     BigInt @map("unit_cost")
+
+  returnLine ReturnLine @relation(fields: [returnLineId], references: [id], onDelete: Cascade)
+  batch      Batch      @relation(fields: [batchId], references: [id])
+
+  @@index([returnLineId])
+  @@index([batchId])
+  @@map("return_line_batches")
+}
+
+// ---------- Stock movements and adjustments (FR-ITEM-4, FR-ITEM-5) ----------
+
+/// Stock per item and location = Σ bags. Damaged and correction rows are the stock
+/// adjustments; outbound ones carry batchId and unitCost for profit (BR-5).
+/// sourceId points to the sale / purchase / return that caused the movement.
+model StockMovement {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  itemId      String            @map("item_id") @db.Uuid
+  locationId  String            @map("location_id") @db.Uuid
+  batchId     String?           @map("batch_id") @db.Uuid
+  bags        Int
+  unitCost    BigInt?           @map("unit_cost")
+  kind        StockMovementKind
+  sourceId    String?           @map("source_id") @db.Uuid
+  date        DateTime          @db.Date
+  note        String?
+  createdById String            @map("created_by") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  item      Item     @relation(fields: [itemId], references: [id])
+  location  Location @relation(fields: [locationId], references: [id])
+  batch     Batch?   @relation(fields: [batchId], references: [id])
+  createdBy User     @relation("StockMovementCreatedBy", fields: [createdById], references: [id])
+
+  @@index([itemId, locationId])
+  @@index([sourceId])
+  @@index([date])
+  @@map("stock_movements")
+}
+
+// ---------- Daily cash closing (FR-DAY-2, FR-DAY-3) ----------
+
+model CashClosing {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  date       DateTime @unique @db.Date
+  opening    BigInt
+  expected   BigInt
+  counted    BigInt
+  difference BigInt
+  note       String?
+  closedById String   @map("closed_by") @db.Uuid
+  reopened   Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  closedBy User @relation("CashClosingClosedBy", fields: [closedById], references: [id])
+
+  @@map("cash_closings")
+}
+
+// ---------- Change log (FR-LOG-1) – insert only ----------
+
+model ChangeLog {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  tableName String       @map("table_name")
+  recordId  String       @map("record_id") @db.Uuid
+  action    ChangeAction
+  old       Json?
+  new       Json?
+  userId    String       @map("user_id") @db.Uuid
+  at        DateTime     @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([tableName, recordId])
+  @@index([at])
+  @@index([userId])
+  @@map("change_log")
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=Amin Traders API
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=amin
+Group=amin
+WorkingDirectory=/var/www/amin-traders/api
+EnvironmentFile=/etc/amin-traders/api.env
+ExecStart=/usr/bin/node dist/src/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

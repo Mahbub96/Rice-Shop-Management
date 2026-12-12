@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '@fontsource/noto-sans-bengali/400.css';
+@import '@fontsource/noto-sans-bengali/600.css';
+@import '@fontsource/noto-sans-bengali/700.css';
+
+@layer base {
+  body {
+    font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  }
+}

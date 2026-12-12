@@ -1,0 +1,8 @@
+[Unit]
+Description=Amin Traders nightly PostgreSQL backup
+
+[Service]
+Type=oneshot
+User=amin
+EnvironmentFile=-/etc/amin-traders/backup.env
+ExecStart=/var/www/amin-traders/deploy/backup.sh
