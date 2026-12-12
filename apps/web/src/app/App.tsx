@@ -2,6 +2,11 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { formatBnDate, businessDate } from '@amin/shared';
 import { fetchHealth } from '../api/client';
+import { AuthProvider } from '../auth/AuthContext';
+import { RequireAuth, RequireOwner } from '../auth/RouteGuards';
+import { SettingsPage } from '../features/admin/SettingsPage';
+import { UsersPage } from '../features/admin/UsersPage';
+import { LoginPage } from '../features/auth/LoginPage';
 import { bn } from '../i18n/bn';
 import { Layout } from './Layout';
 
@@ -45,8 +50,6 @@ function HomePage() {
           </Link>
         ))}
       </div>
-
-      <p className="text-xs text-stone-500 text-center">{bn.placeholder.phaseNotice}</p>
     </div>
   );
 }
@@ -66,25 +69,135 @@ function PlaceholderPage({ title }: { title: string }) {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/sales/new" element={<PlaceholderPage title={bn.nav.newSale} />} />
-            <Route path="/purchases/new" element={<PlaceholderPage title={bn.nav.newPurchase} />} />
-            <Route path="/payments/new" element={<PlaceholderPage title={bn.nav.payment} />} />
-            <Route path="/summary" element={<PlaceholderPage title={bn.nav.summary} />} />
-            <Route path="/dues" element={<PlaceholderPage title={bn.nav.dues} />} />
-            <Route path="/stock" element={<PlaceholderPage title={bn.nav.stock} />} />
-            <Route path="/returns" element={<PlaceholderPage title={bn.nav.returns} />} />
-            <Route path="/buyers" element={<PlaceholderPage title={bn.nav.buyers} />} />
-            <Route path="/parties" element={<PlaceholderPage title={bn.nav.parties} />} />
-            <Route path="/items" element={<PlaceholderPage title={bn.nav.items} />} />
-            <Route path="/settings" element={<PlaceholderPage title={bn.nav.settings} />} />
-            <Route path="*" element={<PlaceholderPage title={bn.home} />} />
-          </Routes>
-        </Layout>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Layout>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/"
+                element={
+                  <RequireAuth>
+                    <HomePage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/sales/new"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.newSale} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/purchases/new"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.newPurchase} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/payments/new"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.payment} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/summary"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.summary} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/dues"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.dues} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/stock"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.stock} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/returns"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.returns} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/buyers"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.buyers} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/parties"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.parties} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/items"
+                element={
+                  <RequireAuth>
+                    <PlaceholderPage title={bn.nav.items} />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/opening"
+                element={
+                  <RequireOwner>
+                    <PlaceholderPage title={bn.nav.opening} />
+                  </RequireOwner>
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  <RequireOwner>
+                    <UsersPage />
+                  </RequireOwner>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <RequireOwner>
+                    <SettingsPage />
+                  </RequireOwner>
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <RequireAuth>
+                    <HomePage />
+                  </RequireAuth>
+                }
+              />
+            </Routes>
+          </Layout>
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
