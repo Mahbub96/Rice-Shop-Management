@@ -1,0 +1,9 @@
+{
+  "name": "আমিন ট্রেডার্স",
+  "short_name": "আমিন ট্রেডার্স",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#14532d",
+  "lang": "bn"
+}
