@@ -117,3 +117,89 @@ export const updateSettingsSchema = z.object({
   defaultPrint: printSizeSchema,
 });
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
+
+// ---------- Items (FR-ITEM-1..3) ----------
+
+export const bagKgSchema = z
+  .number({ error: 'বস্তার ওজন লিখুন' })
+  .positive('বস্তার ওজন শূন্যের বেশি হতে হবে')
+  .max(9999.99, 'বস্তার ওজন অনেক বেশি');
+
+export const createItemSchema = z.object({
+  brand: nameSchema,
+  bagKg: bagKgSchema,
+  sellPrice: paisaSchema,
+});
+export type CreateItemInput = z.infer<typeof createItemSchema>;
+
+export const updateItemSchema = z.object({
+  brand: nameSchema.optional(),
+  bagKg: bagKgSchema.optional(),
+  active: z.boolean().optional(),
+});
+export type UpdateItemInput = z.infer<typeof updateItemSchema>;
+
+export const changeItemPriceSchema = z.object({
+  sellPrice: paisaSchema,
+});
+export type ChangeItemPriceInput = z.infer<typeof changeItemPriceSchema>;
+
+// ---------- Buyers & Parties (UX-4) ----------
+
+export const counterpartyCreateSchema = z.object({
+  name: nameSchema,
+  phone: optionalPhoneSchema,
+  address: optionalText(300),
+});
+export type CounterpartyCreateInput = z.infer<typeof counterpartyCreateSchema>;
+
+export const counterpartyUpdateSchema = z.object({
+  name: nameSchema.optional(),
+  phone: optionalPhoneSchema.nullable().optional(),
+  address: optionalText(300).nullable().optional(),
+  active: z.boolean().optional(),
+});
+export type CounterpartyUpdateInput = z.infer<typeof counterpartyUpdateSchema>;
+
+export const listSearchQuerySchema = z.object({
+  q: z.string().trim().optional(),
+  includeInactive: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+});
+export type ListSearchQuery = z.infer<typeof listSearchQuerySchema>;
+
+// ---------- Opening Balances (FR-INIT-1, INIT-2) ----------
+
+export const openingBalancesSchema = z.object({
+  date: isoDateSchema,
+  stock: z
+    .array(
+      z.object({
+        itemId: uuidSchema,
+        bags: bagsSchema,
+        unitCost: paisaSchema,
+      }),
+    )
+    .default([]),
+  buyers: z
+    .array(
+      z.object({
+        buyerId: uuidSchema,
+        kind: z.enum(['due', 'advance']),
+        amount: positivePaisaSchema,
+      }),
+    )
+    .default([]),
+  parties: z
+    .array(
+      z.object({
+        partyId: uuidSchema,
+        kind: z.enum(['payable', 'advance']),
+        amount: positivePaisaSchema,
+      }),
+    )
+    .default([]),
+});
+export type OpeningBalancesInput = z.infer<typeof openingBalancesSchema>;

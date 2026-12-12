@@ -94,43 +94,43 @@ flowchart LR
 
 **API**
 
-- [ ] Login with phone or email + password (argon2id), sessions table, httpOnly cookie (FR-AUTH-1).
-- [ ] Lock the account for 15 minutes after 5 failures; limit the login route to 10 attempts a minute per IP (SEC-6).
-- [ ] `requireAuth`, `requireRole('owner')`, CSRF double-submit (SEC-1, SEC-5).
-- [ ] Logout, `GET /auth/me`, change own password.
-- [ ] Users: owner creates, deactivates, resets password, sets role; deactivation and password reset end that user's sessions (FR-AUTH-2).
-- [ ] Settings: shop name, address, phone, staff discount limit, default print size.
-- [ ] Change log writer (`audit/changeLog`) used from now on for every edit (FR-LOG-1).
+- [x] Login with phone or email + password (argon2id), sessions table, httpOnly cookie (FR-AUTH-1).
+- [x] Lock the account for 15 minutes after 5 failures; limit the login route to 10 attempts a minute per IP (SEC-6).
+- [x] `requireAuth`, `requireRole('owner')`, CSRF double-submit (SEC-1, SEC-5).
+- [x] Logout, `GET /auth/me`, change own password.
+- [x] Users: owner creates, deactivates, resets password, sets role; deactivation and password reset end that user's sessions (FR-AUTH-2).
+- [x] Settings: shop name, address, phone, staff discount limit, default print size.
+- [x] Change log writer (`audit/changeLog`) used from now on for every edit (FR-LOG-1).
 
 **Web**
 
-- [ ] Sign-in screen; session bootstrap; role context; owner-only route guard.
-- [ ] Home screen with four large buttons (UX-1); menu for the rest of the screens.
-- [ ] Settings and Users screens (owner).
-- [ ] Shared components: `BigButton`, `ConfirmDialog` (UX-6), `MoneyInput`, `BagInput`, toast/error display (UX-9).
+- [x] Sign-in screen; session bootstrap; role context; owner-only route guard.
+- [x] Home screen with four large buttons (UX-1); menu for the rest of the screens.
+- [x] Settings and Users screens (owner).
+- [x] Shared components: `BigButton`, `ConfirmDialog` (UX-6), `MoneyInput`, `BagInput`, toast/error display (UX-9).
 
 ### Week 3: Master data and opening data
 
 **API**
 
-- [ ] Items: create, edit, deactivate; unique brand + size; owner-only price change, logged (FR-ITEM-1 to 3).
-- [ ] Buyers and parties: create, edit, search by name/phone, recent first (UX-4).
-- [ ] Stock view from movements (FR-ITEM-4).
-- [ ] Opening balances: opening stock per item (bags + unit cost → batch + movement), opening buyer due, opening party balance, all marked "opening" (FR-INIT-1, INIT-2).
-- [ ] _(Should)_ CSV import for opening data (FR-INIT-2).
+- [x] Items: create, edit, deactivate; unique brand + size; owner-only price change, logged (FR-ITEM-1 to 3).
+- [x] Buyers and parties: create, edit, search by name/phone, recent first (UX-4).
+- [x] Stock view from movements (FR-ITEM-4).
+- [x] Opening balances: opening stock per item (bags + unit cost → batch + movement), opening buyer due, opening party balance, all marked "opening" (FR-INIT-1, INIT-2).
+- [x] _(Should)_ CSV import for opening data (FR-INIT-2).
 
 **Web**
 
-- [ ] Items, Buyers, Parties screens; `SearchSelect` with type-ahead.
-- [ ] Stock screen (bags per item).
-- [ ] Opening data wizard: stock → buyer dues → party balances → review.
+- [x] Items, Buyers, Parties screens; `SearchSelect` with type-ahead.
+- [x] Stock screen (bags per item).
+- [x] Opening data wizard: stock → buyer dues → party balances → review.
 
 ### Tests
 
-- [ ] Auth: wrong password, lockout, deactivated user, session expiry, CSRF missing.
-- [ ] Staff hitting owner routes gets 403 (users, settings, price change).
-- [ ] Item uniqueness; inactive items hidden from pickers.
-- [ ] Opening stock creates batches and movements; stock screen totals match.
+- [x] Auth: wrong password, lockout, deactivated user, session expiry, CSRF missing.
+- [x] Staff hitting owner routes gets 403 (users, settings, price change).
+- [x] Item uniqueness; inactive items hidden from pickers.
+- [x] Opening stock creates batches and movements; stock screen totals match.
 
 ### Exit criteria
 
