@@ -10,7 +10,7 @@
 
 **Stack:** React + Vite · Express 5 + TypeScript · Prisma 7 · PostgreSQL 16 · pnpm workspaces
 
-**Status:** phase 1 (login, users, items, buyers, suppliers, stock, opening balances) is done. Phase 2 (purchases, sales, payments) is next. See the [development plan](docs/DEVELOPMENT_PLAN.md).
+**Status:** phase 1 is complete. Phase 2 trading is implemented in this branch with purchases, sales, payments, dues, FIFO stock, adjustments and receipt data. Run the database migration and integration tests before staging use. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Quick start
 

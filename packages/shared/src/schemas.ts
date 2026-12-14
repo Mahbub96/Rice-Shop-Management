@@ -203,3 +203,85 @@ export const openingBalancesSchema = z.object({
     .default([]),
 });
 export type OpeningBalancesInput = z.infer<typeof openingBalancesSchema>;
+
+// ---------- Phase 2: purchases, sales and payments ----------
+export const paymentMethodInputSchema = paymentMethodSchema;
+export const purchaseLineSchema = z.object({
+  itemId: uuidSchema,
+  bags: bagsSchema,
+  unitPrice: positivePaisaSchema,
+});
+export const purchaseSchema = z.object({
+  partyId: uuidSchema,
+  date: isoDateSchema,
+  lines: z.array(purchaseLineSchema).min(1, 'কমপক্ষে একটি চালের লাইন দিন'),
+  transport: paisaSchema.default(0),
+  labour: paisaSchema.default(0),
+  transportMethod: paymentMethodSchema.default('cash'),
+  labourMethod: paymentMethodSchema.default('cash'),
+  paid: paisaSchema.default(0),
+  paymentMethod: paymentMethodSchema.default('cash'),
+  advanceUsed: paisaSchema.default(0),
+  note: optionalText(),
+});
+export type PurchaseInput = z.infer<typeof purchaseSchema>;
+
+export const saleLineSchema = z.object({ itemId: uuidSchema, bags: bagsSchema, unitPrice: paisaSchema });
+export const saleSchema = z.object({
+  buyerId: uuidSchema.nullable().optional(),
+  date: isoDateSchema,
+  lines: z.array(saleLineSchema).min(1, 'কমপক্ষে একটি চালের লাইন দিন'),
+  discount: paisaSchema.default(0),
+  delivery: z.boolean().default(false),
+  deliveryCharge: paisaSchema.default(0),
+  address: optionalText(300),
+  paid: paisaSchema.default(0),
+  paymentMethod: paymentMethodSchema.default('cash'),
+  advanceUsed: paisaSchema.default(0),
+  promisedDate: isoDateSchema.optional(),
+  note: optionalText(),
+});
+export type SaleInput = z.infer<typeof saleSchema>;
+
+export const paymentSchema = z.object({
+  counterparty: z.enum(['buyer', 'party']),
+  buyerId: uuidSchema.optional(),
+  partyId: uuidSchema.optional(),
+  date: isoDateSchema,
+  amount: positivePaisaSchema,
+  method: paymentMethodSchema,
+  direction: z.enum(['in', 'out']),
+  saleId: uuidSchema.optional(),
+  purchaseId: uuidSchema.optional(),
+  reference: optionalText(100),
+  note: optionalText(),
+});
+export type PaymentInput = z.infer<typeof paymentSchema>;
+
+export const stockAdjustmentSchema = z.object({
+  itemId: uuidSchema,
+  date: isoDateSchema,
+  bags: z.number().int().refine((v) => v !== 0, 'বস্তার সংখ্যা শূন্য হতে পারবে না'),
+  kind: z.enum(['damaged', 'correction']),
+  unitCost: paisaSchema.optional(),
+  note: nameSchema,
+});
+export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
+
+export const returnSchema = z.object({
+  type: z.enum(['from_buyer', 'to_party']),
+  buyerId: uuidSchema.optional(),
+  partyId: uuidSchema.optional(),
+  saleId: uuidSchema.optional(),
+  purchaseId: uuidSchema.optional(),
+  date: isoDateSchema,
+  settlement: z.enum(['reduce_due', 'cash', 'advance']),
+  lines: z.array(z.object({ itemId: uuidSchema, bags: bagsSchema, unitValue: paisaSchema })).min(1),
+  note: optionalText(),
+});
+export type ReturnInput = z.infer<typeof returnSchema>;
+
+export const dailySummaryQuerySchema = z.object({ date: isoDateSchema });
+export const openingCashSchema = z.object({ date: isoDateSchema, amount: paisaSchema, note: optionalText() });
+export const closingSchema = z.object({ date: isoDateSchema, counted: paisaSchema, note: optionalText() });
+export type ClosingInput = z.infer<typeof closingSchema>;

@@ -26,7 +26,10 @@ export async function resetTestDb(prisma: Db) {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE
       "change_log",
+      "idempotency_keys",
+      "receipt_counters",
       "cash_closings",
+      "cash_openings",
       "stock_movements",
       "return_line_batches",
       "return_lines",

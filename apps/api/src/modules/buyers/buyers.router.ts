@@ -29,6 +29,13 @@ export function createBuyersRouter(prisma: Db): Router {
     }
   });
 
+  router.get('/:id/sales', validateParams(idParams), async (_req, res, next) => {
+    try {
+      const { id } = res.locals.params as { id: string };
+      res.json(await prisma.sale.findMany({ where: { buyerId: id, deletedAt: null }, select: { id: true, receiptNo: true, date: true }, orderBy: { date: 'desc' } }));
+    } catch (err) { next(err); }
+  });
+
   router.post('/', csrfCheck, validateBody(counterpartyCreateSchema), async (req, res, next) => {
     try {
       const created = await createBuyer(prisma, req.auth!.user.id, req.body);

@@ -29,11 +29,13 @@ enum PrintSize {
 enum EntryKind {
   normal
   opening
+  correction
 }
 
 enum Counterparty {
   buyer
   party
+  walk_in
 }
 
 enum PaymentMethod {
@@ -71,6 +73,7 @@ enum StockMovementKind {
 }
 
 enum ChangeAction {
+  create
   edit
   delete
   restore
@@ -103,7 +106,9 @@ model User {
   returnsCreated   Return[]        @relation("ReturnCreatedBy")
   movementsCreated StockMovement[] @relation("StockMovementCreatedBy")
   closingsClosed   CashClosing[]   @relation("CashClosingClosedBy")
+  cashOpenings     CashOpening[]
   changeLogs       ChangeLog[]
+  idempotencyKeys  IdempotencyKey[]
 
   @@map("users")
 }
@@ -223,6 +228,8 @@ model Purchase {
   openingAmount BigInt    @default(0) @map("opening_amount")
   transport     BigInt    @default(0)
   labour        BigInt    @default(0)
+  transportMethod PaymentMethod @default(cash) @map("transport_method")
+  labourMethod    PaymentMethod @default(cash) @map("labour_method")
   note          String?
   createdById   String    @map("created_by") @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -517,6 +524,17 @@ model CashClosing {
   @@map("cash_closings")
 }
 
+model CashOpening {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  date        DateTime @unique @db.Date
+  amount      BigInt
+  note        String?
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  @@map("cash_openings")
+}
+
 // ---------- Change log (FR-LOG-1) – insert only ----------
 
 model ChangeLog {
@@ -535,4 +553,25 @@ model ChangeLog {
   @@index([at])
   @@index([userId])
   @@map("change_log")
+}
+
+model ReceiptCounter {
+  year      Int      @id
+  nextNo    Int      @map("next_no")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@map("receipt_counters")
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorId     String   @map("actor_id") @db.Uuid
+  operation   String
+  key         String
+  requestHash String   @map("request_hash")
+  recordId    String?  @map("record_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor       User     @relation(fields: [actorId], references: [id])
+  @@unique([actorId, operation, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
 }

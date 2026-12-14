@@ -37,7 +37,7 @@ export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 export const PRINT_SIZES = ['receipt58', 'receipt80', 'a4'] as const;
 export type PrintSize = (typeof PRINT_SIZES)[number];
 
-export const CHANGE_ACTIONS = ['edit', 'delete', 'restore', 'reopen'] as const;
+export const CHANGE_ACTIONS = ['create', 'edit', 'delete', 'restore', 'reopen'] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 
 /** Bangla labels for enums shown on screen and in print. */

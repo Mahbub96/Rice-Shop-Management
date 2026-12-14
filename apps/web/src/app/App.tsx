@@ -11,6 +11,11 @@ import { CounterpartyPage } from '../features/counterparties/CounterpartyPage';
 import { ItemsPage } from '../features/items/ItemsPage';
 import { OpeningWizardPage } from '../features/opening/OpeningWizardPage';
 import { StockPage } from '../features/stock/StockPage';
+import { TradePage } from '../features/trade/TradePage';
+import { ReceiptPage } from '../features/trade/ReceiptPage';
+import { DuesPage } from '../features/trade/DuesPage';
+import { SummaryPage } from '../features/closing/SummaryPage';
+import { ReturnPage } from '../features/trade/ReturnPage';
 import { bn } from '../i18n/bn';
 import { Layout } from './Layout';
 
@@ -58,18 +63,6 @@ function HomePage() {
   );
 }
 
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-3">
-      <h1 className="text-xl font-bold">{title}</h1>
-      <p className="text-sm text-stone-600">{bn.placeholder.phaseNotice}</p>
-      <Link to="/" className="inline-block text-sm font-semibold text-emerald-800 underline">
-        {bn.home}
-      </Link>
-    </div>
-  );
-}
-
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -90,15 +83,16 @@ export function App() {
                 path="/sales/new"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.newSale} />
+                    <TradePage kind="sale" />
                   </RequireAuth>
                 }
               />
+              <Route path="/sales/:id/receipt" element={<RequireAuth><ReceiptPage /></RequireAuth>} />
               <Route
                 path="/purchases/new"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.newPurchase} />
+                    <TradePage kind="purchase" />
                   </RequireAuth>
                 }
               />
@@ -106,7 +100,7 @@ export function App() {
                 path="/payments/new"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.payment} />
+                    <TradePage kind="payment" />
                   </RequireAuth>
                 }
               />
@@ -114,7 +108,7 @@ export function App() {
                 path="/summary"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.summary} />
+                    <SummaryPage />
                   </RequireAuth>
                 }
               />
@@ -122,7 +116,7 @@ export function App() {
                 path="/dues"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.dues} />
+                    <DuesPage />
                   </RequireAuth>
                 }
               />
@@ -138,7 +132,7 @@ export function App() {
                 path="/returns"
                 element={
                   <RequireAuth>
-                    <PlaceholderPage title={bn.nav.returns} />
+                    <ReturnPage />
                   </RequireAuth>
                 }
               />

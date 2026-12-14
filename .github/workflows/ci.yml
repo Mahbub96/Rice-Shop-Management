@@ -27,6 +27,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://amin:amin_test_password@localhost:5432/amin_test
+      TEST_DATABASE_URL: postgresql://amin:amin_test_password@localhost:5432/amin_test
       SESSION_SECRET: ci-only-session-secret-replace-in-prod-32chars
 
     steps:
