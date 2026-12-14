@@ -1,7 +1,5 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { formatBnDate, businessDate } from '@amin/shared';
-import { fetchHealth } from '../api/client';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../auth/AuthContext';
 import { RequireAuth, RequireOwner } from '../auth/RouteGuards';
 import { SettingsPage } from '../features/admin/SettingsPage';
@@ -18,8 +16,8 @@ import { LedgerPage } from '../features/trade/LedgerPage';
 import { SummaryPage } from '../features/closing/SummaryPage';
 import { ReturnPage } from '../features/trade/ReturnPage';
 import { ProfitPage } from '../features/reports/ProfitPage';
-import { bn } from '../i18n/bn';
 import { Layout } from './Layout';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,43 +25,6 @@ const queryClient = new QueryClient({
   },
 });
 
-const HOME_ACTIONS = [
-  { to: '/sales/new', label: bn.nav.newSale, tone: 'bg-emerald-700 hover:bg-emerald-800 text-white' },
-  { to: '/purchases/new', label: bn.nav.newPurchase, tone: 'bg-sky-700 hover:bg-sky-800 text-white' },
-  { to: '/payments/new', label: bn.nav.payment, tone: 'bg-amber-600 hover:bg-amber-700 text-white' },
-  { to: '/summary', label: bn.nav.summary, tone: 'bg-stone-800 hover:bg-stone-900 text-white' },
-];
-
-function HomePage() {
-  const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth });
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between text-sm text-stone-600">
-        <span>{formatBnDate(businessDate())}</span>
-        <span>
-          {health.isLoading
-            ? bn.status.loading
-            : health.data?.status === 'ok'
-              ? bn.status.serverOk
-              : bn.status.serverDown}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {HOME_ACTIONS.map((action) => (
-          <Link
-            key={action.to}
-            to={action.to}
-            className={`${action.tone} rounded-2xl p-6 text-xl font-bold text-center shadow-sm transition min-h-24 flex items-center justify-center`}
-          >
-            {action.label}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function App() {
   return (
@@ -77,7 +38,7 @@ export function App() {
                 path="/"
                 element={
                   <RequireAuth>
-                    <HomePage />
+                    <DashboardPage />
                   </RequireAuth>
                 }
               />
@@ -193,7 +154,7 @@ export function App() {
                 path="*"
                 element={
                   <RequireAuth>
-                    <HomePage />
+                    <DashboardPage />
                   </RequireAuth>
                 }
               />
