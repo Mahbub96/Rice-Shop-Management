@@ -1,105 +1,103 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { ROLE_LABELS } from '@amin/shared';
 import { useAuth } from '../auth/AuthContext';
 import { ChangePasswordModal } from '../features/auth/ChangePasswordModal';
 import { bn } from '../i18n/bn';
 
-interface MenuItem {
-  to: string;
-  label: string;
-  ownerOnly?: boolean;
-}
-
-const MENU_ITEMS: MenuItem[] = [
-  { to: '/', label: bn.home },
-  { to: '/dues', label: bn.nav.dues },
-  { to: '/stock', label: bn.nav.stock },
-  { to: '/returns', label: bn.nav.returns },
-  { to: '/buyers', label: bn.nav.buyers },
-  { to: '/parties', label: bn.nav.parties },
-  { to: '/items', label: bn.nav.items },
-  { to: '/opening', label: bn.nav.opening, ownerOnly: true },
-  { to: '/users', label: bn.nav.users, ownerOnly: true },
-  { to: '/settings', label: bn.nav.settings, ownerOnly: true },
-  { to: '/profit', label: bn.nav.profit, ownerOnly: true },
-];
+const daily = [
+  ['/', 'ড্যাশবোর্ড'],
+  ['/sales/new', bn.nav.newSale],
+  ['/purchases/new', bn.nav.newPurchase],
+  ['/payments/new', bn.nav.payment],
+  ['/returns', bn.nav.returns],
+  ['/summary', 'দৈনিক হিসাব'],
+] as const;
+const records = [
+  ['/dues', bn.nav.dues],
+  ['/stock', bn.nav.stock],
+  ['/buyers', bn.nav.buyers],
+  ['/parties', bn.nav.parties],
+  ['/items', bn.nav.items],
+] as const;
+const owner = [
+  ['/profit', bn.nav.profit],
+  ['/opening', bn.nav.opening],
+  ['/users', bn.nav.users],
+  ['/settings', bn.nav.settings],
+] as const;
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  if (!user || pathname === '/login') return <main className="guest-workspace">{children}</main>;
 
-  const visibleItems = MENU_ITEMS.filter(
-    (item) => !item.ownerOnly || user?.role === 'owner',
-  );
+  return <Workspace pathname={pathname}>{children}</Workspace>;
+}
+
+function Workspace({ children, pathname }: { children: ReactNode; pathname: string }) {
+  const { user, logout } = useAuth();
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const groups = [
+    { label: 'দৈনন্দিন কাজ', links: daily },
+    { label: 'রেকর্ড', links: records },
+    ...(user?.role === 'owner' ? [{ label: 'পরিচালনা', links: owner }] : []),
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="bg-emerald-900 text-white px-4 py-3 flex items-center justify-between shadow-sm">
-        <Link to="/" className="text-lg font-bold tracking-tight">
+    <div className="shop-workspace">
+      <header className="shop-topbar">
+        <Link to="/" className="shop-brand" onClick={() => setMenuPath(null)}>
+          <span className="shop-brand-mark" aria-hidden="true">
+            আ
+          </span>
           {bn.appName}
         </Link>
-
-        {user && (
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-xs bg-emerald-800 px-2.5 py-1 rounded-full">
-              {user.name} ({ROLE_LABELS[user.role]})
-            </span>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-sm font-semibold min-h-11"
-              aria-expanded={menuOpen}
-            >
-              {bn.menu}
-            </button>
-          </div>
-        )}
+        <div className="shop-account">
+          <span className="shop-account-name">
+            {user?.name}
+            <small>{user && ROLE_LABELS[user.role]}</small>
+          </span>
+          <button
+            type="button"
+            className="shop-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="shop-navigation"
+            onClick={() => setMenuPath(menuOpen ? null : pathname)}
+          >
+            {menuOpen ? 'মেনু বন্ধ করুন' : bn.menu}
+          </button>
+        </div>
       </header>
-
-      {user && menuOpen && (
-        <nav className="bg-emerald-950 text-white px-4 py-3 space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {visibleItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-sm font-medium min-h-11 flex items-center"
-              >
-                {item.label}
-              </Link>
+      <div className="shop-body">
+        <aside id="shop-navigation" className={menuOpen ? 'shop-sidebar is-open' : 'shop-sidebar'}>
+          <nav aria-label="প্রধান মেনু">
+            {groups.map((group) => (
+              <div className="shop-nav-group" key={group.label}>
+                <p>{group.label}</p>
+                {group.links.map(([to, label]) => (
+                  <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenuPath(null)}>
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
             ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2 pt-2 border-t border-emerald-900">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setPasswordOpen(true);
-              }}
-              className="px-3 py-2 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-xs font-medium min-h-11"
-            >
+          </nav>
+          <div className="shop-account-actions">
+            <button type="button" onClick={() => setPasswordOpen(true)}>
               {bn.auth.changePassword}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                void logout();
-              }}
-              className="px-3 py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-xs font-medium min-h-11"
-            >
+            <button type="button" onClick={() => void logout()}>
               {bn.auth.logout}
             </button>
           </div>
-        </nav>
-      )}
-
-      <main className="flex-1 w-full max-w-3xl mx-auto p-4">{children}</main>
-
+        </aside>
+        <main className="shop-main" key={pathname} tabIndex={0}>
+          {children}
+        </main>
+      </div>
       <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>
   );

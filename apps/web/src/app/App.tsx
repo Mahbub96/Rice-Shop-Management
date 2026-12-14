@@ -14,6 +14,7 @@ import { StockPage } from '../features/stock/StockPage';
 import { TradePage } from '../features/trade/TradePage';
 import { ReceiptPage } from '../features/trade/ReceiptPage';
 import { DuesPage } from '../features/trade/DuesPage';
+import { LedgerPage } from '../features/trade/LedgerPage';
 import { SummaryPage } from '../features/closing/SummaryPage';
 import { ReturnPage } from '../features/trade/ReturnPage';
 import { ProfitPage } from '../features/reports/ProfitPage';
@@ -186,6 +187,8 @@ export function App() {
                 }
               />
               <Route path="/profit" element={<RequireOwner><ProfitPage /></RequireOwner>} />
+              <Route path="/ledgers/buyers/:id" element={<RequireAuth><LedgerPage kind="buyers" /></RequireAuth>} />
+              <Route path="/ledgers/parties/:id" element={<RequireAuth><LedgerPage kind="parties" /></RequireAuth>} />
               <Route
                 path="*"
                 element={
