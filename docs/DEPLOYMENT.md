@@ -241,3 +241,14 @@ A table was created without the default grants. Run this as `amin_owner`:
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO amin_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO amin_app;
 ```
+## Restore drill
+
+Use an isolated PostgreSQL database for verification. Never point the drill at the live database.
+
+```bash
+DUMP_FILE=/var/backups/amin-traders/amin_latest.dump \
+RESTORE_DATABASE_URL=postgresql://amin:change-me@localhost:5433/amin_restore \
+./deploy/restore-drill.sh
+```
+
+The script restores the selected backup and checks the core user, sales and stock tables. Record the date, dump file and result before approving a production release.
