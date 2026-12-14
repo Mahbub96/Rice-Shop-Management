@@ -1,0 +1,9 @@
+[Unit]
+Description=Amin Traders stock and payment reconciliation
+
+[Service]
+Type=oneshot
+User=amin
+WorkingDirectory=/var/www/amin-traders/api
+EnvironmentFile=/etc/amin-traders/api.env
+ExecStart=/usr/bin/node dist/src/reconcile.js

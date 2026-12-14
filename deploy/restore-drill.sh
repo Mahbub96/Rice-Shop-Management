@@ -7,6 +7,11 @@ set -euo pipefail
 : "${RESTORE_DATABASE_URL:?Set RESTORE_DATABASE_URL to an isolated database}"
 
 test -f "${DUMP_FILE}"
-pg_restore --no-owner --no-acl --clean --if-exists --dbname="${RESTORE_DATABASE_URL}" "${DUMP_FILE}"
+existing_tables="$(psql "${RESTORE_DATABASE_URL}" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')")"
+if [[ "${existing_tables}" != 0 ]]; then
+  echo "The restore drill requires an empty database." >&2
+  exit 1
+fi
+pg_restore --single-transaction --exit-on-error --no-owner --no-acl --dbname="${RESTORE_DATABASE_URL}" "${DUMP_FILE}"
 psql "${RESTORE_DATABASE_URL}" -v ON_ERROR_STOP=1 -c 'SELECT COUNT(*) AS users FROM users; SELECT COUNT(*) AS sales FROM sales; SELECT COUNT(*) AS stock_movements FROM stock_movements;'
 echo "Restore drill completed successfully"

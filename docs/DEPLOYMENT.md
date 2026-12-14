@@ -251,4 +251,12 @@ RESTORE_DATABASE_URL=postgresql://amin:change-me@localhost:5433/amin_restore \
 ./deploy/restore-drill.sh
 ```
 
-The script restores the selected backup and checks the core user, sales and stock tables. Record the date, dump file and result before approving a production release.
+The drill requires a fresh database with no application tables. Compare the restored stock, buyer dues, supplier payables and latest cash closing with the source snapshot. Record the date, dump filename, totals and result before approving a release.
+
+## Nightly reconciliation
+
+Install `deploy/amin-reconcile.service` and `deploy/amin-reconcile.timer` in the same way as the backup units. The timer runs at 02:30 Asia/Dhaka. Start the service once on staging and check `journalctl -u amin-reconcile.service`. The service exits with an error if stock movements and batch balances differ or a payment is overallocated. An owner can run the same check at `/api/v1/audit-log/consistency`. Connect failed units to the staging alert destination and verify delivery before the pilot.
+
+## Purchase-batch migration history
+
+The purchase-line index change now belongs to `20261214020000_purchase_line_batches`. The restored `20261214010000_phase3_integrity` matches the original Phase 3 file. If staging applied the edited Phase 3 file from commit `538c33b`, check its recorded checksum and actual indexes on a database copy before deploying. A disposable test database can be rebuilt. For any database with records to retain, back it up and have the database operator reconcile its migration history on the copy before changing the live database.

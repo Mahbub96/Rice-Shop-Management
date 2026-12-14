@@ -287,6 +287,7 @@ model Batch {
   stockMovements    StockMovement[]
 
   @@index([itemId, receivedAt])
+  @@index([purchaseLineId])
   @@map("batches")
 }
 

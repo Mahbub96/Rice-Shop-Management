@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Amin Traders reconciliation nightly
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Dhaka
+Persistent=true
+
+[Install]
+WantedBy=timers.target
