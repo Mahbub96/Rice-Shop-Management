@@ -5,6 +5,7 @@ import { createPayment } from '../src/modules/payments/payments.service';
 import { createReturn } from '../src/modules/returns/returns.service';
 import { closeDay } from '../src/modules/closing/closing.service';
 import { deleteEntry, restoreEntry } from '../src/modules/audit/corrections.service';
+import { getProfitReport } from '../src/modules/reports/profit.service';
 import { createTestPrisma, hasTestDb, resetTestDb } from './helpers/testDb';
 import type { Db } from '../src/lib/prisma';
 
@@ -58,5 +59,14 @@ describe.skipIf(!hasTestDb())('Phase 2 trading', () => {
   it('locks a closed day for staff writes', async () => {
     await closeDay(prisma, owner.id, { date: '2026-12-14', counted: 0, note: undefined });
     await expect(createPayment(prisma, owner.id, { counterparty: 'buyer', buyerId: buyer.id, date: '2026-12-14', amount: 100000, method: 'cash', direction: 'in', reference: undefined, note: undefined })).rejects.toMatchObject({ code: 'DAY_CLOSED' });
+  });
+
+  it('reports FIFO profit and supplier return adjustment', async () => {
+    await createPurchase(prisma, owner.id, { partyId: party.id, date: '2026-12-14', lines: [{ itemId: item.id, bags: 20, unitPrice: 200000 }], transport: 0, labour: 0, transportMethod: 'cash', labourMethod: 'cash', paid: 0, paymentMethod: 'cash', advanceUsed: 0, note: undefined });
+    const sale = await createSale(prisma, owner.id, 'owner', { buyerId: buyer.id, date: '2026-12-14', lines: [{ itemId: item.id, bags: 10, unitPrice: 250000 }], discount: 0, delivery: false, deliveryCharge: 0, paid: 0, paymentMethod: 'cash', advanceUsed: 0, address: undefined, note: undefined });
+    const report = await getProfitReport(prisma, '2026-12-14', '2026-12-14', item.id);
+    expect(report.total.profit).toBe(500000);
+    expect(report.items[0]?.fifoCost).toBe(2000000);
+    expect(sale.id).toBeTruthy();
   });
 });

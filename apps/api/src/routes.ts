@@ -19,6 +19,7 @@ import { createReturnsRouter } from './modules/returns/returns.router';
 import { createClosingRouter } from './modules/closing/closing.router';
 import { createLedgersRouter } from './modules/ledgers/ledgers.router';
 import { createAuditRouter } from './modules/audit/audit.router';
+import { createReportsRouter } from './modules/reports/reports.router';
 
 export function createApiRouter(prisma: Db, env: Env, version: string): Router {
   const router = Router();
@@ -42,6 +43,7 @@ export function createApiRouter(prisma: Db, env: Env, version: string): Router {
   router.use('/summary', createClosingRouter(prisma));
   router.use('/ledgers', createLedgersRouter(prisma));
   router.use('/audit-log', createAuditRouter(prisma));
+  router.use('/reports', createReportsRouter(prisma));
 
   router.use((_req, _res, next) => {
     next(new AppError('NOT_FOUND'));

@@ -16,6 +16,7 @@ import { ReceiptPage } from '../features/trade/ReceiptPage';
 import { DuesPage } from '../features/trade/DuesPage';
 import { SummaryPage } from '../features/closing/SummaryPage';
 import { ReturnPage } from '../features/trade/ReturnPage';
+import { ProfitPage } from '../features/reports/ProfitPage';
 import { bn } from '../i18n/bn';
 import { Layout } from './Layout';
 
@@ -184,6 +185,7 @@ export function App() {
                   </RequireOwner>
                 }
               />
+              <Route path="/profit" element={<RequireOwner><ProfitPage /></RequireOwner>} />
               <Route
                 path="*"
                 element={

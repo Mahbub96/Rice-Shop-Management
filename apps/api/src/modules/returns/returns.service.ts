@@ -42,7 +42,7 @@ export async function createReturn(prisma: Db, actorId: string, input: ReturnInp
 }
 
 async function partyTakes(tx: Tx, purchaseId: string, itemId: string, bags: number){
-  const lines=await tx.purchaseLine.findMany({where:{purchaseId,itemId},include:{batch:true}}); let rem=bags; const out:{batchId:string;bags:number;unitCost:bigint}[]=[];
-  for(const line of lines){const b=line.batch;if(!b) continue; const n=Math.min(rem,b.bagsLeft); if(n>0){out.push({batchId:b.id,bags:n,unitCost:b.unitCost});rem-=n;} if(!rem)break;}
+  const lines=await tx.purchaseLine.findMany({where:{purchaseId,itemId},include:{batches:true}}); let rem=bags; const out:{batchId:string;bags:number;unitCost:bigint}[]=[];
+  for(const line of lines) for(const b of line.batches){const n=Math.min(rem,b.bagsLeft); if(n>0){out.push({batchId:b.id,bags:n,unitCost:b.unitCost});rem-=n;} if(!rem)break;}
   if(rem) throw new AppError('SHORT_STOCK','ফেরতের জন্য পর্যাপ্ত স্টক নেই।'); return out;
 }

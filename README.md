@@ -10,7 +10,7 @@
 
 **Stack:** React + Vite · Express 5 + TypeScript · Prisma 7 · PostgreSQL 16 · pnpm workspaces
 
-**Status:** phases 1 and 2 are implemented. Phase 3 accounting foundations now include returns, historical ledgers, cumulative daily summaries, closing review flags, owner-only correction and restore workflows, and dependency-safe audit logging. Run the database migrations and integration tests before staging use. Profit reporting, production hardening and launch work remain in Phase 4. See the [development plan](docs/DEVELOPMENT_PLAN.md).
+**Status:** phases 1 and 2 are implemented. Phase 3 accounting foundations now include returns, historical ledgers, cumulative daily summaries, closing review flags, owner-only correction and restore workflows, and dependency-safe audit logging. Phase 4 now includes the owner-only FIFO profit report, supplier-return profit treatment, previous-due receipt context, print styles and a reconciliation endpoint. Run the database migrations and integration tests before staging use. Production hardening and launch work remain. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Quick start
 

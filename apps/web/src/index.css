@@ -8,3 +8,10 @@
     font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
   }
 }
+
+@media print {
+  @page { margin: 8mm; }
+  body { background: white; }
+  .receipt { max-width: none; width: 100%; box-shadow: none; }
+  .receipt, .receipt * { color: black !important; }
+}

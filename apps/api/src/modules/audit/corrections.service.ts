@@ -27,7 +27,7 @@ async function reverseMovements(tx: Tx, sourceId: string, restore: boolean) {
 
 async function getEntry(tx: Tx, entity: Entity, id: string) {
   if (entity === 'sales') return tx.sale.findUnique({ where: { id }, include: { lines: { include: { batches: true } }, allocations: { where: { deletedAt: null }, include: { payment: true } }, returns: { where: { deletedAt: null } } } });
-  if (entity === 'purchases') return tx.purchase.findUnique({ where: { id }, include: { lines: { include: { batch: { include: { saleLineBatches: true } } } }, allocations: { where: { deletedAt: null }, include: { payment: true } }, returns: { where: { deletedAt: null } } } });
+  if (entity === 'purchases') return tx.purchase.findUnique({ where: { id }, include: { lines: { include: { batches: { include: { saleLineBatches: true } } } }, allocations: { where: { deletedAt: null }, include: { payment: true } }, returns: { where: { deletedAt: null } } } });
   if (entity === 'payments') return tx.payment.findUnique({ where: { id }, include: { allocations: { where: { deletedAt: null } } } });
   if (entity === 'returns') return tx.return.findUnique({ where: { id }, include: { allocations: { where: { deletedAt: null } }, lines: { include: { batches: true } } } });
   return tx.stockMovement.findMany({ where: { sourceId: id, kind: { in: ['damaged', 'correction'] } } });
@@ -40,7 +40,7 @@ export async function deleteEntry(prisma: Db, actorId: string, role: 'owner' | '
     if (!entry || (Array.isArray(entry) ? entry.length === 0 : entry.deletedAt)) throw new AppError('NOT_FOUND');
     if (!Array.isArray(entry)) await assertDayOpen(tx, dateOnly(entry.date), role);
     if (entity === 'payments' && entry.allocations.length) throw new AppError('CONFLICT', 'এই পরিশোধটি এন্ট্রিতে বরাদ্দ হয়েছে। আগে বরাদ্দ সরান।');
-    if ((entity === 'sales' || entity === 'purchases') && (entry.returns.length || entry.allocations.some((a: any) => a.payment && a.payment.sourceId !== id) || (entity === 'purchases' && entry.lines.some((line: any) => line.batch?.saleLineBatches?.length)))) throw new AppError('CONFLICT', 'সংযুক্ত ফেরত, বিক্রয় বা পরবর্তী পরিশোধ থাকায় এন্ট্রি মুছতে পারছি না।');
+    if ((entity === 'sales' || entity === 'purchases') && (entry.returns.length || entry.allocations.some((a: any) => a.payment && a.payment.sourceId !== id) || (entity === 'purchases' && entry.lines.some((line: any) => line.batches.some((batch: any) => batch.saleLineBatches.length))))) throw new AppError('CONFLICT', 'সংযুক্ত ফেরত, বিক্রয় বা পরবর্তী পরিশোধ থাকায় এন্ট্রি মুছতে পারছি না।');
     if (entity === 'adjustments') {
       for (const movement of entry) {
         if (movement.batchId) await tx.batch.update({ where: { id: movement.batchId }, data: { bagsLeft: { decrement: movement.bags }, deletedAt: movement.bags > 0 ? new Date() : undefined } });

@@ -54,7 +54,7 @@ export async function createPurchase(prisma: Db, actorId: string, input: Purchas
       }
       const remainingBags = line.bags - extraBags;
       if (remainingBags > 0) {
-        const b = await tx.batch.create({ data: { purchaseLineId: extraBags > 0 ? null : pl.id, itemId: line.itemId, locationId: location.id, bagsIn: remainingBags, bagsLeft: remainingBags, unitCost: BigInt(line.unitPrice) + baseExtra, receivedAt: date } });
+        const b = await tx.batch.create({ data: { purchaseLineId: pl.id, itemId: line.itemId, locationId: location.id, bagsIn: remainingBags, bagsLeft: remainingBags, unitCost: BigInt(line.unitPrice) + baseExtra, receivedAt: date } });
         await tx.stockMovement.create({ data: { itemId: line.itemId, locationId: location.id, batchId: b.id, bags: remainingBags, unitCost: b.unitCost, kind: 'purchase', sourceId: purchase.id, date, createdById: actorId } });
       }
     }

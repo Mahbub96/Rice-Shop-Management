@@ -74,5 +74,10 @@ export async function getReceipt(prisma: Db, id: string) {
   if (!sale) throw new AppError('NOT_FOUND');
   const total = sale.lines.reduce((n, l) => n + BigInt(l.bags) * l.unitPrice, 0n) - sale.discount + sale.deliveryCharge;
   const paid = sale.allocations.filter((a) => !a.deletedAt).reduce((n, a) => n + a.amount, 0n);
-  return { receiptNo: sale.receiptNo, date: sale.date.toISOString().slice(0, 10), buyer: sale.buyer ? { name: sale.buyer.name, phone: sale.buyer.phone } : null, lines: sale.lines.map((l) => ({ brand: l.item.brand, bagKg: l.item.bagKg.toNumber(), bags: l.bags, unitPrice: toPaisaNumber(l.unitPrice), amount: toPaisaNumber(BigInt(l.bags) * l.unitPrice) })), discount: toPaisaNumber(sale.discount), deliveryCharge: toPaisaNumber(sale.deliveryCharge), total: toPaisaNumber(total), paid: toPaisaNumber(paid), due: toPaisaNumber(total - paid), staffName: sale.createdBy.name };
+  let previousDue = 0n;
+  if (sale.buyerId) {
+    const earlier = await prisma.sale.findMany({ where: { buyerId: sale.buyerId, deletedAt: null, OR: [{ date: { lt: sale.date } }, { date: sale.date, createdAt: { lt: sale.createdAt } }] }, include: { lines: true, allocations: { where: { deletedAt: null } } } });
+    previousDue = earlier.reduce((n, previous) => { const previousTotal = previous.kind === 'opening' ? previous.openingAmount : previous.lines.reduce((a, l) => a + BigInt(l.bags) * l.unitPrice, 0n) - previous.discount + previous.deliveryCharge; return n + previousTotal - previous.allocations.reduce((a, allocation) => a + allocation.amount, 0n); }, 0n);
+  }
+  return { receiptNo: sale.receiptNo, date: sale.date.toISOString().slice(0, 10), buyer: sale.buyer ? { name: sale.buyer.name, phone: sale.buyer.phone } : null, lines: sale.lines.map((l) => ({ brand: l.item.brand, bagKg: l.item.bagKg.toNumber(), bags: l.bags, unitPrice: toPaisaNumber(l.unitPrice), amount: toPaisaNumber(BigInt(l.bags) * l.unitPrice) })), discount: toPaisaNumber(sale.discount), deliveryCharge: toPaisaNumber(sale.deliveryCharge), total: toPaisaNumber(total), paid: toPaisaNumber(paid), due: toPaisaNumber(total - paid), previousDue: toPaisaNumber(previousDue), staffName: sale.createdBy.name };
 }

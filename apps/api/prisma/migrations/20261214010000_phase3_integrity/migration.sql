@@ -5,3 +5,4 @@ ALTER TABLE "stock_movements" ADD COLUMN IF NOT EXISTS "adjustment_id" UUID;
 CREATE INDEX IF NOT EXISTS "payments_source_idx" ON "payments"("source_id", "source_type");
 CREATE INDEX IF NOT EXISTS "stock_movements_adjustment_id_idx" ON "stock_movements"("adjustment_id");
 ALTER TABLE "cash_closings" ADD COLUMN IF NOT EXISTS "review_required" BOOLEAN NOT NULL DEFAULT FALSE;
+DROP INDEX IF EXISTS "batches_purchase_line_id_key";

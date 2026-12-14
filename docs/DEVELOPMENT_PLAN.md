@@ -271,6 +271,8 @@ flowchart LR
 
 **Goal.** The owner sees profit, the app is hardened and deployed to production, and staff are trained.
 
+**Implementation status.** The owner-only FIFO profit endpoint and screen, supplier-return adjustments, previous-due receipts, print styles, and an owner consistency-check endpoint are implemented. Production deployment, performance testing, backup restoration and staff training still require staging verification.
+
 ### Week 10: Profit, A4 printing, polish
 
 **API**

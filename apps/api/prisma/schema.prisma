@@ -256,7 +256,7 @@ model PurchaseLine {
 
   purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
   item     Item     @relation(fields: [itemId], references: [id])
-  batch    Batch?
+  batches  Batch[]
 
   @@index([purchaseId])
   @@map("purchase_lines")
@@ -267,7 +267,7 @@ model PurchaseLine {
 /// bagsLeft is the only maintained counter; it is checked nightly against stock_movements.
 model Batch {
   id             String    @id @default(uuid(7)) @db.Uuid
-  purchaseLineId String?   @unique @map("purchase_line_id") @db.Uuid
+  purchaseLineId String?   @map("purchase_line_id") @db.Uuid
   kind           EntryKind @default(normal)
   itemId         String    @map("item_id") @db.Uuid
   locationId     String    @map("location_id") @db.Uuid

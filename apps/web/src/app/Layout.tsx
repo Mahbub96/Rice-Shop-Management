@@ -22,6 +22,7 @@ const MENU_ITEMS: MenuItem[] = [
   { to: '/opening', label: bn.nav.opening, ownerOnly: true },
   { to: '/users', label: bn.nav.users, ownerOnly: true },
   { to: '/settings', label: bn.nav.settings, ownerOnly: true },
+  { to: '/profit', label: bn.nav.profit, ownerOnly: true },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
