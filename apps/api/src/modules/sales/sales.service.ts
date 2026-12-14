@@ -14,7 +14,7 @@ async function consumeAdvance(tx: Tx, buyerId: string, saleId: string, amount: b
   const payments = await tx.payment.findMany({ where: { buyerId, counterparty: 'buyer', direction: 'in', date: { lte: date }, deletedAt: null }, include: { allocations: true }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] });
   for (const payment of payments) {
     if (remaining <= 0n) break;
-    const used = payment.allocations.reduce((n: bigint, a: { amount: bigint }) => n + a.amount, 0n);
+    const used = payment.allocations.filter((a: { deletedAt?: Date | null }) => !a.deletedAt).reduce((n: bigint, a: { amount: bigint }) => n + a.amount, 0n);
     const available = payment.amount - used;
     if (available <= 0n) continue;
     const part = available < remaining ? available : remaining;
@@ -56,7 +56,7 @@ export async function createSale(prisma: Db, actorId: string, role: 'owner' | 's
       }
     }
     if (input.paid > 0) {
-      const payment = await tx.payment.create({ data: { counterparty: input.buyerId ? 'buyer' : 'walk_in', buyerId: input.buyerId ?? null, date, amount: BigInt(input.paid), method: input.paymentMethod, direction: 'in', note: 'বিক্রয়ের সময় পরিশোধ', createdById: actorId } });
+      const payment = await tx.payment.create({ data: { counterparty: input.buyerId ? 'buyer' : 'walk_in', buyerId: input.buyerId ?? null, date, amount: BigInt(input.paid), method: input.paymentMethod, direction: 'in', note: 'বিক্রয়ের সময় পরিশোধ', sourceId: sale.id, sourceType: 'sale', createdById: actorId } });
       await tx.paymentAllocation.create({ data: { paymentId: payment.id, saleId: sale.id, amount: BigInt(input.paid) } });
     }
     if (input.advanceUsed > 0) {
@@ -73,6 +73,6 @@ export async function getReceipt(prisma: Db, id: string) {
   const sale = await prisma.sale.findUnique({ where: { id }, include: { buyer: true, lines: { include: { item: true } }, allocations: true, createdBy: true } });
   if (!sale) throw new AppError('NOT_FOUND');
   const total = sale.lines.reduce((n, l) => n + BigInt(l.bags) * l.unitPrice, 0n) - sale.discount + sale.deliveryCharge;
-  const paid = sale.allocations.reduce((n, a) => n + a.amount, 0n);
+  const paid = sale.allocations.filter((a) => !a.deletedAt).reduce((n, a) => n + a.amount, 0n);
   return { receiptNo: sale.receiptNo, date: sale.date.toISOString().slice(0, 10), buyer: sale.buyer ? { name: sale.buyer.name, phone: sale.buyer.phone } : null, lines: sale.lines.map((l) => ({ brand: l.item.brand, bagKg: l.item.bagKg.toNumber(), bags: l.bags, unitPrice: toPaisaNumber(l.unitPrice), amount: toPaisaNumber(BigInt(l.bags) * l.unitPrice) })), discount: toPaisaNumber(sale.discount), deliveryCharge: toPaisaNumber(sale.deliveryCharge), total: toPaisaNumber(total), paid: toPaisaNumber(paid), due: toPaisaNumber(total - paid), staffName: sale.createdBy.name };
 }

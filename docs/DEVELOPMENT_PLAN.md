@@ -211,6 +211,8 @@ flowchart LR
 
 **Goal.** Mistakes can be corrected safely, history can be printed, and every day can be closed with a cash count.
 
+**Implementation status.** The current branch includes the Phase 3 accounting foundation. Returns, historical ledger opening balances, cumulative stock summaries, cash closing review flags, owner-only delete and restore endpoints, dependency blocking, and additional integration coverage are implemented. Full edit and reverse-then-reapply support, ledger print layouts, consistency jobs, and a database-backed acceptance run remain before this phase can be marked complete.
+
 ### Week 7: Edit, delete, restore
 
 **API**

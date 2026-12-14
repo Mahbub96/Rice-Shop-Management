@@ -12,7 +12,7 @@ async function consumePartyAdvance(tx: Tx, partyId: string, purchaseId: string, 
   const payments = await tx.payment.findMany({ where: { partyId, counterparty: 'party', direction: 'out', date: { lte: date }, deletedAt: null }, include: { allocations: true }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] });
   for (const payment of payments) {
     if (remaining <= 0n) break;
-    const used = payment.allocations.reduce((n: bigint, a: { amount: bigint }) => n + a.amount, 0n);
+    const used = payment.allocations.filter((a: { deletedAt?: Date | null }) => !a.deletedAt).reduce((n: bigint, a: { amount: bigint }) => n + a.amount, 0n);
     const available = payment.amount - used;
     if (available <= 0n) continue;
     const part = available < remaining ? available : remaining;
@@ -59,7 +59,7 @@ export async function createPurchase(prisma: Db, actorId: string, input: Purchas
       }
     }
     if (input.paid > 0) {
-      const payment = await tx.payment.create({ data: { counterparty: 'party', partyId: input.partyId, date, amount: BigInt(input.paid), method: input.paymentMethod, direction: 'out', note: 'ক্রয়ের সময় পরিশোধ', createdById: actorId } });
+      const payment = await tx.payment.create({ data: { counterparty: 'party', partyId: input.partyId, date, amount: BigInt(input.paid), method: input.paymentMethod, direction: 'out', note: 'ক্রয়ের সময় পরিশোধ', sourceId: purchase.id, sourceType: 'purchase', createdById: actorId } });
       await tx.paymentAllocation.create({ data: { paymentId: payment.id, purchaseId: purchase.id, amount: BigInt(input.paid) } });
     }
     if (input.advanceUsed > 0) {

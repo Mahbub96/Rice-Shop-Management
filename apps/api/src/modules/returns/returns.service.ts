@@ -35,7 +35,7 @@ export async function createReturn(prisma: Db, actorId: string, input: ReturnInp
     }
     if(input.settlement==='reduce_due' && input.saleId) await tx.paymentAllocation.create({data:{returnId:ret.id,saleId:input.saleId,amount:total}});
     if(input.settlement==='reduce_due' && input.purchaseId) await tx.paymentAllocation.create({data:{returnId:ret.id,purchaseId:input.purchaseId,amount:total}});
-    if(input.settlement==='cash') await tx.payment.create({data:{counterparty:input.type==='from_buyer'?'buyer':'party',buyerId:input.type==='from_buyer'?input.buyerId:null,partyId:input.type==='to_party'?input.partyId:null,date,amount:total,method:'cash',direction:input.type==='from_buyer'?'out':'in',note:'ফেরতের নগদ সমন্বয়',createdById:actorId}});
+    if(input.settlement==='cash') await tx.payment.create({data:{counterparty:input.type==='from_buyer'?'buyer':'party',buyerId:input.type==='from_buyer'?input.buyerId:null,partyId:input.type==='to_party'?input.partyId:null,date,amount:total,method:'cash',direction:input.type==='from_buyer'?'out':'in',note:'ফেরতের নগদ সমন্বয়',sourceId:ret.id,sourceType:'return',createdById:actorId}});
     await recordChange(tx,{tableName:'returns',recordId:ret.id,action:'create',oldData:null,newData:{total:total.toString()},userId:actorId});
     return {id:ret.id,total:toPaisaNumber(total)};
   });

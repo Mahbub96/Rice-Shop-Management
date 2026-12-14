@@ -22,7 +22,7 @@ export async function allocateOldestDue(
     const gross = counterparty === 'buyer' && (entry as { kind: string }).kind !== 'opening'
       ? lineTotal - (entry as unknown as { discount: bigint; deliveryCharge: bigint }).discount + (entry as unknown as { discount: bigint; deliveryCharge: bigint }).deliveryCharge
       : lineTotal;
-    const allocated = entry.allocations.reduce((n, a) => n + a.amount, 0n);
+    const allocated = entry.allocations.filter((a) => !a.deletedAt).reduce((n, a) => n + a.amount, 0n);
     const due = gross - allocated;
     if (due <= 0n) continue;
     const applied = due < remaining ? due : remaining;

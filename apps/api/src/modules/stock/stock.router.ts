@@ -7,6 +7,10 @@ import { stockAdjustmentSchema } from '@amin/shared';
 import { csrfCheck } from '../../middleware/csrf';
 import { validateBody } from '../../middleware/validate';
 import { createAdjustment } from './adjustment.service';
+import { deleteEntry, restoreEntry } from '../audit/corrections.service';
+import { requireRole } from '../../middleware/requireRole';
+import { uuidSchema } from '@amin/shared';
+import { z } from 'zod';
 
 export function createStockRouter(prisma: Db): Router {
   const router = Router();
@@ -22,6 +26,8 @@ export function createStockRouter(prisma: Db): Router {
   const saveAdjustment = async (req: Request, res: Response, next: NextFunction) => { try { res.status(201).json(await createAdjustment(prisma, req.auth!.user.id, req.body)); } catch (e) { next(e); } };
   router.post('/adjustments', requireAuth, csrfCheck, validateBody(stockAdjustmentSchema), saveAdjustment);
   router.post('/', requireAuth, csrfCheck, validateBody(stockAdjustmentSchema), saveAdjustment);
+  router.delete('/adjustments/:id', requireAuth, requireRole('owner'), csrfCheck, async (req,res,next)=>{ try { const {id}=z.object({id:uuidSchema}).parse(req.params); res.json(await deleteEntry(prisma, req.auth!.user.id, 'owner', 'adjustments', id)); } catch(e){ next(e); } });
+  router.post('/adjustments/:id/restore', requireAuth, requireRole('owner'), csrfCheck, async (req,res,next)=>{ try { const {id}=z.object({id:uuidSchema}).parse(req.params); res.json(await restoreEntry(prisma, req.auth!.user.id, 'adjustments', id)); } catch(e){ next(e); } });
 
   return router;
 }

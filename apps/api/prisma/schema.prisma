@@ -372,6 +372,8 @@ model Payment {
   reference    String?
   direction    PaymentDirection
   note         String?
+  sourceId     String?           @map("source_id") @db.Uuid
+  sourceType   String?           @map("source_type")
   createdById  String           @map("created_by") @db.Uuid
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -397,6 +399,7 @@ model PaymentAllocation {
   saleId     String?  @map("sale_id") @db.Uuid
   purchaseId String?  @map("purchase_id") @db.Uuid
   amount     BigInt
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   payment  Payment?  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
@@ -486,6 +489,7 @@ model StockMovement {
   unitCost    BigInt?           @map("unit_cost")
   kind        StockMovementKind
   sourceId    String?           @map("source_id") @db.Uuid
+  adjustmentId String?          @map("adjustment_id") @db.Uuid
   date        DateTime          @db.Date
   note        String?
   createdById String            @map("created_by") @db.Uuid
@@ -516,6 +520,7 @@ model CashClosing {
   note       String?
   closedById String   @map("closed_by") @db.Uuid
   reopened   Boolean  @default(false)
+  reviewRequired Boolean @default(false) @map("review_required")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -10,7 +10,7 @@
 
 **Stack:** React + Vite · Express 5 + TypeScript · Prisma 7 · PostgreSQL 16 · pnpm workspaces
 
-**Status:** phase 1 is complete. Phase 2 trading is implemented in this branch with purchases, sales, payments, dues, FIFO stock, adjustments and receipt data. Run the database migration and integration tests before staging use. See the [development plan](docs/DEVELOPMENT_PLAN.md).
+**Status:** phases 1 and 2 are implemented. Phase 3 accounting foundations now include returns, historical ledgers, cumulative daily summaries, closing review flags, owner-only correction and restore workflows, and dependency-safe audit logging. Run the database migrations and integration tests before staging use. Profit reporting, production hardening and launch work remain in Phase 4. See the [development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Quick start
 
